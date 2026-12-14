@@ -12,6 +12,17 @@ Built for people who work across time zones and want to see at a glance what tim
 
 - **Compact row of cities**: up to 3 visible at once; small **‹ ›** arrows (or mouse wheel / ← → keys) slide through the rest.
 - **Click to enlarge**: a city's card grows smoothly to fill the window with seconds, date, GMT offset and time difference. Click again to go back.
+- **Each country's own calendar**: the enlarged view shows the date in that country's calendar and language, worked out automatically from the city:
+  | Country | Shows |
+  |---|---|
+  | Iran | پنجشنبه ۱۹ آذر ۱۴۰۵ (Persian calendar, Persian digits) |
+  | Afghanistan | Persian calendar with Dari month names |
+  | UAE, Saudi Arabia, Gulf states | الخميس ١ رجب ١٤٤٨ هـ (Hijri, Umm al-Qura) |
+  | Israel | Hebrew calendar in Hebrew |
+  | Thailand | Buddhist era in Thai |
+  | Everywhere else | Gregorian date in the local language, e.g. `10 грудня 2026 р.` |
+
+  This works offline, using the calendars built into Windows. The country comes from the city search, or from the time zone for cities you set up by hand.
 - **Analog or digital faces**: analog clocks turn dark at night (18:00–06:00) so you can see who is outside working hours.
 - **Three sizes**:
   | Size | Shows |
@@ -136,6 +147,8 @@ Only one copy runs at a time. Starting it again brings the existing window to th
 | `Settings.cs` | Settings model, JSON load/save, startup registry entry |
 | `Weather.cs` | Open-Meteo weather and geocoding client |
 | `TzMap.cs` | IANA → Windows time zone table (from Unicode CLDR) |
+| `Calendars.cs` | Each country's calendar and language (Persian, Hijri, Hebrew, local Gregorian) |
+| `ZoneCountry.cs` | Windows time zone → country, for cities added without search |
 | `WorldClock.ico` | App icon |
 | `build.bat` | One-click build script |
 

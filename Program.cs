@@ -31,8 +31,22 @@ namespace WorldClock
             try { SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            // never show the .NET crash dialog: log the error and keep running
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { LogError(e.Exception); };
             Application.Run(new TrayContext(startHidden, showEvent));
             GC.KeepAlive(mutex);
+        }
+
+        static void LogError(Exception ex)
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(Store.Folder);
+                System.IO.File.AppendAllText(System.IO.Path.Combine(Store.Folder, "error.log"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + ex + Environment.NewLine + Environment.NewLine);
+            }
+            catch { }
         }
     }
 

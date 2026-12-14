@@ -168,7 +168,7 @@ namespace WorldClock
         void ComputeLayout()
         {
             if (settings.Digital)
-                m = Size3 == "mini" ? Mk(104, 60, 210, 12) : Size3 == "normal" ? Mk(138, 106, 270, 16) : Mk(116, 82, 236, 14);
+                m = Size3 == "mini" ? Mk(104, 60, 210, 12) : Size3 == "normal" ? Mk(138, 112, 270, 16) : Mk(116, 82, 236, 14);
             else
                 m = Size3 == "mini" ? Mk(84, 106, 236, 12) : Size3 == "normal" ? Mk(122, 182, 310, 16) : Mk(98, 140, 260, 14);
 
@@ -687,9 +687,20 @@ namespace WorldClock
         }
 
         // centred "[icon] 22°  extra" row
-        void WeatherRow(Graphics g, CityInfo c, Color bg, float cx, float y, float iconPx, float tempPx, string extra, float extraPx)
+        void WeatherRow(Graphics g, CityInfo c, Color bg, float cx, float y, float iconPx, float tempPx, string extra, float extraPx, float maxW = 0)
         {
             WeatherInfo w = WeatherService.Get(c, settings.Unit);
+            if (maxW > 0 && !string.IsNullOrEmpty(extra))
+                using (Font ft0 = Painter.Ui(tempPx, FontStyle.Bold))
+                {
+                    float fixedW = w != null ? iconPx + 3 * S + Painter.Width(g, Painter.Temp(w.Temp, settings.Unit, false) + "  \u00B7  ", ft0) : 0;
+                    while (extraPx > 8 * S)
+                    {
+                        using (Font f0 = Painter.Ui(extraPx))
+                            if (fixedW + Painter.Width(g, extra, f0) <= maxW) break;
+                        extraPx -= 0.5f * S;
+                    }
+                }
             using (Font ft = Painter.Ui(tempPx, FontStyle.Bold))
             using (Font fx = Painter.Ui(extraPx))
             {
@@ -814,12 +825,12 @@ namespace WorldClock
             float f = sz == "normal" ? 1f : sz == "small" ? 0.84f : 0.74f;
             float gmtPx = 11 * S * f, namePx = 22 * S * f, timePx = 17 * S * f, infoPx = Math.Max(10 * S, 12 * S * f);
             string day = Painter.DayWord(t);
-            string date = day == "Today" ? t.ToString(sz == "normal" ? "dddd, d MMMM" : "ddd, d MMM", Painter.Inv) : day + ", " + t.ToString("ddd d MMM", Painter.Inv);
+            string rel = day == "Today" ? "" : day + "  \u00B7  ";
+            string native = LocalCalendar.Format(t, c.Cc(), sz == "normal");   // this country's own calendar and language
 
             float block = 0;
             if (sz == "normal") block += gmtPx * 1.5f;
-            block += namePx * 1.3f + timePx * 1.45f + infoPx * 1.45f;
-            if (sz != "mini") block += infoPx * 1.45f;
+            block += namePx * 1.3f + timePx * 1.45f + infoPx * 1.45f * 2;
             if (w != null) block += 6 * S + infoPx * 2.2f;
             float y = (H - block) / 2f;
 
@@ -832,20 +843,16 @@ namespace WorldClock
             y += namePx * 1.3f;
             using (Font fo = Painter.Ui(timePx)) Painter.Text(g, TimeLong(t), fo, pal.Ink, tx, y, tw);
             y += timePx * 1.45f;
+            using (Font fo = Painter.Fit(g, native, FontStyle.Regular, infoPx, infoPx * 0.8f, tw))
+                Painter.Text(g, native, fo, pal.Ink, tx, y, tw);
+            y += infoPx * 1.45f;
             using (Font fo = Painter.Ui(infoPx))
             {
-                if (sz == "mini")
-                {
-                    Painter.Text(g, date + "  ·  " + Painter.DiffShort(off, utc), fo, pal.Gray, tx, y, tw);
-                    y += infoPx * 1.45f;
-                }
-                else
-                {
-                    Painter.Text(g, date, fo, pal.Gray, tx, y, tw);
-                    y += infoPx * 1.45f;
-                    Painter.Text(g, sz == "normal" ? Painter.DiffLong(off, utc) : Painter.Gmt(off) + "  ·  " + Painter.DiffShort(off, utc), fo, pal.Gray, tx, y, tw);
-                    y += infoPx * 1.45f;
-                }
+                string diff = sz == "normal" ? rel + Painter.DiffLong(off, utc)
+                            : sz == "small" ? Painter.Gmt(off) + "  \u00B7  " + rel + Painter.DiffShort(off, utc)
+                            : rel + Painter.DiffShort(off, utc);
+                Painter.Text(g, diff, fo, pal.Gray, tx, y, tw);
+                y += infoPx * 1.45f;
             }
             if (w != null)
             {
@@ -873,26 +880,29 @@ namespace WorldClock
             float cx = W / 2, inner = W - 24 * S;
             string main, suf;
             DigitalParts(t, true, out main, out suf);
-            string date = t.ToString("ddd, d MMM", Painter.Inv);
+            string day = Painter.DayWord(t);
+            string rel = day == "Today" ? "" : day + "  \u00B7  ";
+            string native = LocalCalendar.Format(t, c.Cc(), sz == "normal");   // this country's own calendar and language
 
             float namePx = (sz == "normal" ? 13 : 11) * S;
-            string head = sz == "mini" ? c.Name + "   ·   " + date + "   ·   " + Painter.DiffShort(off, utc) : c.Name;
-            if (sz == "mini") CenteredText(g, head, namePx, FontStyle.Regular, pal.Gray, cx, 7 * S, inner);
+            if (sz == "mini")
+                CenteredText(g, c.Name + "   \u00B7   " + rel + Painter.DiffShort(off, utc) + "   \u00B7   " + native + "\u200E", namePx, FontStyle.Regular, pal.Gray, cx, 7 * S, inner);
             else CityName(g, c, namePx, FontStyle.Regular, pal.Gray, cx, 8 * S, inner);
 
-            float maxPx = (sz == "mini" ? 29 : sz == "normal" ? 40 : 32) * S;
+            float maxPx = (sz == "mini" ? 29 : sz == "normal" ? 36 : 32) * S;
             float px = maxPx;
             while (px > 12 * S && Painter.DigitalWidth(g, main, suf, px) > inner) px -= 1 * S;
-            float top = (sz == "mini" ? 22 : sz == "normal" ? 26 : 23) * S + (maxPx - px) * 0.5f;
+            float top = (sz == "mini" ? 22 : sz == "normal" ? 25 : 23) * S + (maxPx - px) * 0.5f;
             Painter.DrawDigital(g, cx, top, main, suf, px, pal.Ink);
 
             if (sz == "small")
-                WeatherRow(g, c, pal.Card, cx, 60 * S, 15 * S, 11 * S, date + "  ·  " + Painter.Gmt(off) + "  ·  " + Painter.DiffShort(off, utc), 10 * S);
+                WeatherRow(g, c, pal.Card, cx, 60 * S, 15 * S, 11 * S, Painter.Gmt(off) + "  \u00B7  " + rel + Painter.DiffShort(off, utc) + "  \u00B7  " + native + "\u200E", 10 * S, inner);
             else if (sz == "normal")
             {
+                CenteredText(g, native, 12 * S, FontStyle.Regular, pal.Ink, cx, 69 * S, inner);
                 WeatherInfo w = WeatherService.Get(c, settings.Unit);
-                string ex = (w != null ? WeatherService.Describe(w.Code, w.IsDay) + "  ·  " : "") + date + "  ·  " + Painter.Gmt(off) + "  ·  " + Painter.DiffLong(off, utc);
-                WeatherRow(g, c, pal.Card, cx, 78 * S, 18 * S, 13 * S, ex, 10.5f * S);
+                string ex = (w != null ? WeatherService.Describe(w.Code, w.IsDay) + "  \u00B7  " : "") + Painter.Gmt(off) + "  \u00B7  " + rel + Painter.DiffLong(off, utc);
+                WeatherRow(g, c, pal.Card, cx, 90 * S, 16 * S, 12 * S, ex, 10.5f * S, inner);
             }
         }
 

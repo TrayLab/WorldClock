@@ -21,7 +21,7 @@ namespace WorldClock
 
     public class GeoResult
     {
-        public string Name, Admin, Country, Timezone;
+        public string Name, Admin, Country, CountryCode, Timezone;
         public double Lat, Lon;
 
         public override string ToString()
@@ -140,6 +140,7 @@ namespace WorldClock
                 g.Name = Str(d, "name");
                 g.Admin = Str(d, "admin1");
                 g.Country = Str(d, "country");
+                g.CountryCode = Str(d, "country_code").ToUpperInvariant();
                 g.Timezone = Str(d, "timezone");
                 g.Lat = Convert.ToDouble(d["latitude"], Inv);
                 g.Lon = Convert.ToDouble(d["longitude"], Inv);

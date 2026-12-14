@@ -17,8 +17,27 @@ namespace WorldClock
         public double Lat { get; set; }
         public double Lon { get; set; }
         public string Country { get; set; }
+        public string CountryCode { get; set; }   // ISO code from city search, e.g. "AE"
 
         TimeZoneInfo zone;
+        string ccCache, ccFor;
+
+        // country of this city: from search, else from the country name, else from the time zone
+        public string Cc()
+        {
+            string key = CountryCode + "|" + Country + "|" + ZoneId;
+            if (ccFor != key)
+            {
+                ccFor = key;
+                try
+                {
+                    ccCache = !string.IsNullOrEmpty(CountryCode) ? CountryCode
+                            : LocalCalendar.CodeFromCountryName(Country) ?? ZoneCountry.For(ZoneId) ?? "";
+                }
+                catch { ccCache = ""; }
+            }
+            return ccCache;
+        }
         string zoneFor;
 
         public TimeZoneInfo GetZone()
@@ -133,6 +152,7 @@ namespace WorldClock
         {
             var c = new CityInfo();
             c.Name = name; c.ZoneId = zone; c.Lat = lat; c.Lon = lon; c.Country = country; c.HasCoords = true;
+            c.CountryCode = LocalCalendar.CodeFromCountryName(country);
             return c;
         }
 

@@ -353,7 +353,7 @@ namespace WorldClock
             c.Name = name;
             c.ZoneId = zoneId;
             var r = lbResults.SelectedItem as GeoResult;
-            if (r != null) { c.HasCoords = true; c.Lat = r.Lat; c.Lon = r.Lon; c.Country = r.Country; }
+            if (r != null) { c.HasCoords = true; c.Lat = r.Lat; c.Lon = r.Lon; c.Country = r.Country; c.CountryCode = r.CountryCode; }
             cities.Add(c);
             RefreshCities(cities.Count - 1);
             Status("Added " + name + (r == null ? " (pick it from search results to get weather)." : "."));
@@ -366,10 +366,11 @@ namespace WorldClock
             string name, zoneId;
             if (!ReadEditor(out name, out zoneId)) return;
             CityInfo c = cities[i];
+            var r = lbResults.SelectedItem as GeoResult;
+            if (r == null && c.ZoneId != zoneId) { c.Country = null; c.CountryCode = null; }   // country follows the new time zone
             c.Name = name;
             c.ZoneId = zoneId;
-            var r = lbResults.SelectedItem as GeoResult;
-            if (r != null) { c.HasCoords = true; c.Lat = r.Lat; c.Lon = r.Lon; c.Country = r.Country; }
+            if (r != null) { c.HasCoords = true; c.Lat = r.Lat; c.Lon = r.Lon; c.Country = r.Country; c.CountryCode = r.CountryCode; }
             RefreshCities(i);
             Status("Updated " + name + ".");
         }
